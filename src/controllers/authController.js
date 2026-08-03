@@ -35,6 +35,15 @@ class AuthController {
       next(error);
     }
   }
+
+  async renewLicense(req, res, next) {
+    try {
+      const license = await authService.renewLicense(req.user.id, req.body.licenseKey);
+      return successResponse(res, 200, 'License renewed and reactivated successfully', { license });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export default new AuthController();

@@ -2,18 +2,19 @@ import { Product, Invoice } from '../models/index.js';
 import { Op } from 'sequelize';
 
 class DashboardService {
-  async getStats() {
+  async getStats(userId) {
     // Total Products
-    const totalProducts = await Product.count();
+    const totalProducts = await Product.count({ where: { userId } });
 
     // Total Bills
-    const totalBills = await Invoice.count();
+    const totalBills = await Invoice.count({ where: { userId } });
 
     // Today's Sales & Total Revenue
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
     const invoices = await Invoice.findAll({
+      where: { userId },
       attributes: ['grandTotal', 'invoiceDate']
     });
 
@@ -56,6 +57,7 @@ class DashboardService {
 
     // Recent Bills
     const recentBills = await Invoice.findAll({
+      where: { userId },
       order: [['invoiceDate', 'DESC']],
       limit: 5,
       include: ['items']

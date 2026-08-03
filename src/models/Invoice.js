@@ -18,6 +18,20 @@ const Invoice = sequelize.define('Invoice', {
   },
   customerMobile: {
     type: DataTypes.STRING,
+    allowNull: false,
+  },
+  paymentMode: {
+    type: DataTypes.STRING,
+    defaultValue: 'Cash',
+    allowNull: true,
+  },
+  discount: {
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 0.00,
+    allowNull: true,
+  },
+  notes: {
+    type: DataTypes.TEXT,
     allowNull: true,
   },
   invoiceDate: {
@@ -25,7 +39,7 @@ const Invoice = sequelize.define('Invoice', {
     defaultValue: DataTypes.NOW,
   },
   totalQuantity: {
-    type: DataTypes.INTEGER,
+    type: DataTypes.DECIMAL(10, 2),
     allowNull: false,
   },
   grandTotal: {

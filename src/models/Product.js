@@ -7,6 +7,10 @@ const Product = sequelize.define('Product', {
     defaultValue: DataTypes.UUIDV4,
     primaryKey: true,
   },
+  userId: {
+    type: DataTypes.UUID,
+    allowNull: true,
+  },
   productName: {
     type: DataTypes.STRING,
     allowNull: false,
@@ -14,10 +18,48 @@ const Product = sequelize.define('Product', {
   productCode: {
     type: DataTypes.STRING,
     allowNull: false,
-    unique: true,
   },
   category: {
     type: DataTypes.STRING,
+    allowNull: true,
+  },
+  subCategory: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  barcode: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  color: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  size: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  fabricType: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  itemType: {
+    type: DataTypes.STRING,
+    defaultValue: 'Product',
+    allowNull: true,
+  },
+  unit: {
+    type: DataTypes.STRING,
+    defaultValue: 'Pcs',
+    allowNull: true,
+  },
+  description: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
+  purchasePrice: {
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 0.00,
     allowNull: true,
   },
   sellingPrice: {

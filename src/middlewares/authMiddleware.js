@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
+import { User, License } from '../models/index.js';
 
-const authMiddleware = (req, res, next) => {
+const authMiddleware = async (req, res, next) => {
   let token;
 
   if (
@@ -19,7 +20,18 @@ const authMiddleware = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded; // add user id from token to request
+    const user = await User.findByPk(decoded.id, {
+      include: [{ model: License, as: 'license' }]
+    });
+    
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'User belonging to this token no longer exists',
+      });
+    }
+
+    req.user = user;
     next();
   } catch (error) {
     return res.status(401).json({

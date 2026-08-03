@@ -2,15 +2,20 @@ import { Product } from '../models/index.js';
 import { Op } from 'sequelize';
 
 class ProductService {
-  async getAllProducts(page = 1, limit = 10, search = '') {
+  async getAllProducts(userId, page = 1, limit = 10, search = '') {
     const offset = (page - 1) * limit;
     
-    const whereClause = search ? {
+    const searchClause = search ? {
       [Op.or]: [
         { productName: { [Op.iLike]: `%${search}%` } },
         { productCode: { [Op.iLike]: `%${search}%` } }
       ]
     } : {};
+
+    const whereClause = {
+      userId,
+      ...searchClause
+    };
 
     const { count, rows } = await Product.findAndCountAll({
       where: whereClause,
@@ -27,8 +32,8 @@ class ProductService {
     };
   }
 
-  async getProductById(id) {
-    const product = await Product.findByPk(id);
+  async getProductById(userId, id) {
+    const product = await Product.findOne({ where: { id, userId } });
     if (!product) {
       const error = new Error('Product not found');
       error.statusCode = 404;
@@ -37,22 +42,22 @@ class ProductService {
     return product;
   }
 
-  async createProduct(data) {
+  async createProduct(userId, data) {
     const { productCode } = data;
-    const existing = await Product.findOne({ where: { productCode } });
+    const existing = await Product.findOne({ where: { productCode, userId } });
     if (existing) {
       const error = new Error('Product code already exists');
       error.statusCode = 400;
       throw error;
     }
-    return await Product.create(data);
+    return await Product.create({ ...data, userId });
   }
 
-  async updateProduct(id, data) {
-    const product = await this.getProductById(id);
+  async updateProduct(userId, id, data) {
+    const product = await this.getProductById(userId, id);
     
     if (data.productCode && data.productCode !== product.productCode) {
-      const existing = await Product.findOne({ where: { productCode: data.productCode } });
+      const existing = await Product.findOne({ where: { productCode: data.productCode, userId } });
       if (existing) {
         const error = new Error('Product code already exists');
         error.statusCode = 400;
@@ -63,8 +68,8 @@ class ProductService {
     return await product.update(data);
   }
 
-  async deleteProduct(id) {
-    const product = await this.getProductById(id);
+  async deleteProduct(userId, id) {
+    const product = await this.getProductById(userId, id);
     await product.destroy();
     return true;
   }

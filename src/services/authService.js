@@ -1,10 +1,18 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
+import { User, License } from '../models/index.js';
 
 class AuthService {
   async registerUser(userData) {
-    const { fullName, email, mobileNumber, password } = userData;
+    const { fullName, email, mobileNumber, password, licenseKey } = userData;
+
+    // Validate license key before creating account
+    const license = await License.findOne({ where: { key: licenseKey.trim() } });
+    if (!license || license.status !== 'UNUSED') {
+      const error = new Error('Invalid or already used License Key. Please contact support to purchase an active SaaS software license.');
+      error.statusCode = 400;
+      throw error;
+    }
     
     // Check if user exists
     const existingUser = await User.findOne({ where: { email } });
@@ -23,15 +31,26 @@ class AuthService {
       fullName,
       email,
       mobileNumber,
-      password: hashedPassword
+      password: hashedPassword,
+      role: 'USER'
     });
+
+    // Activate and link license to new user
+    license.assignedUserId = newUser.id;
+    license.status = 'ACTIVE';
+    license.activatedAt = new Date();
+    license.expiresAt = new Date(Date.now() + (license.durationDays * 24 * 60 * 60 * 1000));
+    await license.save();
 
     return newUser;
   }
 
   async loginUser(email, password) {
     // Find user by email (need to request password scope as it's excluded by default)
-    const user = await User.scope('withPassword').findOne({ where: { email } });
+    const user = await User.scope('withPassword').findOne({ 
+      where: { email },
+      include: [{ model: License, as: 'license' }]
+    });
     if (!user) {
       const error = new Error('Invalid email or password');
       error.statusCode = 401;
@@ -57,13 +76,40 @@ class AuthService {
   }
 
   async getUserById(userId) {
-    const user = await User.findByPk(userId);
+    const user = await User.findByPk(userId, {
+      include: [{ model: License, as: 'license' }]
+    });
     if (!user) {
       const error = new Error('User not found');
       error.statusCode = 404;
       throw error;
     }
     return user;
+  }
+
+  async renewLicense(userId, newKey) {
+    const license = await License.findOne({ where: { key: newKey.trim() } });
+    if (!license || license.status !== 'UNUSED') {
+      const error = new Error('Invalid or already used License Key. Please input a fresh, unexpired license key.');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    // Mark previous license as expired/superseded if present
+    const existingLicense = await License.findOne({ where: { assignedUserId: userId, status: 'ACTIVE' } });
+    if (existingLicense) {
+      existingLicense.status = 'EXPIRED';
+      await existingLicense.save();
+    }
+
+    // Assign and activate new license
+    license.assignedUserId = userId;
+    license.status = 'ACTIVE';
+    license.activatedAt = new Date();
+    license.expiresAt = new Date(Date.now() + (license.durationDays * 24 * 60 * 60 * 1000));
+    await license.save();
+
+    return license;
   }
 
   generateToken(id) {

@@ -2,7 +2,7 @@ import { sequelize, Invoice, InvoiceItem, Product } from '../models/index.js';
 
 class BillingService {
   async createInvoice(userId, data) {
-    const { customerName, customerMobile, items } = data;
+    const { customerName, customerMobile, paymentMode = 'Cash', discount = 0, notes = '', items } = data;
 
     // Start a managed transaction
     const result = await sequelize.transaction(async (t) => {
@@ -12,17 +12,17 @@ class BillingService {
 
       // 1. Process each item: validate product, check stock, calculate totals
       for (const item of items) {
-        const product = await Product.findByPk(item.productId, { transaction: t });
+        const product = await Product.findOne({ where: { id: item.productId, userId }, transaction: t });
         
         if (!product) {
           throw new Error(`Product with ID ${item.productId} not found`);
         }
-        if (product.stockQuantity < item.quantity) {
+        if (Number(product.stockQuantity) < item.quantity && product.itemType !== 'Service') {
           throw new Error(`Insufficient stock for product: ${product.productName}. Available: ${product.stockQuantity}`);
         }
 
         const unitPrice = parseFloat(product.sellingPrice);
-        const subTotal = unitPrice * item.quantity;
+        const subTotal = Number((unitPrice * item.quantity).toFixed(2));
         
         totalQuantity += item.quantity;
         grandTotal += subTotal;
@@ -34,26 +34,33 @@ class BillingService {
           subTotal
         });
 
-        // 2. Decrement stock
-        await product.decrement('stockQuantity', { 
-          by: item.quantity,
-          transaction: t 
-        });
+        // 2. Decrement stock if physical product
+        if (product.itemType !== 'Service') {
+          await product.decrement('stockQuantity', { 
+            by: item.quantity,
+            transaction: t 
+          });
+        }
       }
 
-      // 3. Generate Invoice Number (e.g. INV-YYYYMMDD-XXXX)
-      const dateStr = new Date().toISOString().slice(0,10).replace(/-/g, '');
+      const finalGrandTotal = Math.max(0, Number((grandTotal - Number(discount)).toFixed(2)));
+
+      // 3. Generate Invoice Number (e.g. TXB-20260803-0001)
+      const dateStr = new Date().toISOString().slice(2,10).replace(/-/g, '');
       const count = await Invoice.count({ transaction: t });
-      const invoiceNumber = `INV-${dateStr}-${String(count + 1).padStart(4, '0')}`;
+      const invoiceNumber = `TXB-${dateStr}-${String(count + 1).padStart(4, '0')}`;
 
       // 4. Create Invoice
       const invoice = await Invoice.create({
         userId,
         invoiceNumber,
-        customerName,
+        customerName: customerName || 'Walk-in Customer',
         customerMobile,
-        totalQuantity,
-        grandTotal
+        paymentMode,
+        discount: Number(discount),
+        notes,
+        totalQuantity: Number(totalQuantity.toFixed(2)),
+        grandTotal: finalGrandTotal
       }, { transaction: t });
 
       // 5. Create Invoice Items
@@ -80,10 +87,11 @@ class BillingService {
     });
   }
 
-  async getInvoices(page = 1, limit = 10) {
+  async getInvoices(userId, page = 1, limit = 10) {
     const offset = (page - 1) * limit;
 
     const { count, rows } = await Invoice.findAndCountAll({
+      where: { userId },
       limit: Number(limit),
       offset: Number(offset),
       order: [['invoiceDate', 'DESC']],
@@ -96,7 +104,7 @@ class BillingService {
       ]
     });
 
-    const totalRevenue = await Invoice.sum('grandTotal') || 0;
+    const totalRevenue = await Invoice.sum('grandTotal', { where: { userId } }) || 0;
 
     return {
       invoices: rows,
