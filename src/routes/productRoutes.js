@@ -10,6 +10,7 @@ router.use(authMiddleware);
 router.use(licenseMiddleware);
 
 router.get('/', productController.getProducts);
+router.get('/barcode/:barcode', productController.getProductByBarcode);
 router.get('/:id', productController.getProduct);
 router.post('/', validateProduct, productController.createProduct);
 router.put('/:id', validateProduct, productController.updateProduct);

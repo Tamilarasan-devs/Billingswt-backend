@@ -41,6 +41,30 @@ const BusinessProfile = sequelize.define('BusinessProfile', {
     type: DataTypes.STRING,
     defaultValue: '',
   },
+  gstRegistrationType: {
+    type: DataTypes.STRING,
+    defaultValue: 'UNREGISTERED', // 'REGULAR', 'COMPOSITION', 'UNREGISTERED'
+  },
+  state: {
+    type: DataTypes.STRING,
+    defaultValue: 'Karnataka',
+  },
+  stateCode: {
+    type: DataTypes.STRING,
+    defaultValue: '29',
+  },
+  isGstEnabled: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
+  gstInvoicePrefix: {
+    type: DataTypes.STRING,
+    defaultValue: 'GST',
+  },
+  defaultTaxRate: {
+    type: DataTypes.DECIMAL(5, 2),
+    defaultValue: 0.00,
+  },
   website: {
     type: DataTypes.STRING,
     defaultValue: '',

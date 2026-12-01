@@ -11,5 +11,7 @@ router.use(licenseMiddleware);
 
 router.post('/', validateBilling, billingController.createInvoice);
 router.get('/', billingController.getInvoices);
+router.get('/:id', billingController.getInvoice);
+router.post('/:id/cancel', billingController.cancelInvoice);
 
 export default router;

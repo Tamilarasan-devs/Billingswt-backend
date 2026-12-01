@@ -19,6 +19,10 @@ const Product = sequelize.define('Product', {
     type: DataTypes.STRING,
     allowNull: false,
   },
+  sku: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
   category: {
     type: DataTypes.STRING,
     allowNull: true,
@@ -57,7 +61,26 @@ const Product = sequelize.define('Product', {
     type: DataTypes.TEXT,
     allowNull: true,
   },
+  hsnCode: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  gstRate: {
+    type: DataTypes.DECIMAL(5, 2),
+    defaultValue: 0.00,
+    allowNull: true,
+  },
+  taxInclusive: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: true,
+    allowNull: true,
+  },
   purchasePrice: {
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 0.00,
+    allowNull: true,
+  },
+  averageCost: {
     type: DataTypes.DECIMAL(10, 2),
     defaultValue: 0.00,
     allowNull: true,
@@ -67,12 +90,26 @@ const Product = sequelize.define('Product', {
     allowNull: false,
   },
   stockQuantity: {
-    type: DataTypes.INTEGER,
+    type: DataTypes.DECIMAL(10, 2),
     allowNull: false,
     defaultValue: 0,
     validate: {
       min: 0
     }
+  },
+  minimumStockLevel: {
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 5.00,
+    allowNull: true,
+  },
+  reorderQuantity: {
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 10.00,
+    allowNull: true,
+  },
+  maximumStockLevel: {
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: true,
   }
 }, {
   timestamps: true,

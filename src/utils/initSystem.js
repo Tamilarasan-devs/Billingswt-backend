@@ -1,11 +1,11 @@
 import bcrypt from 'bcrypt';
 import { User, License, sequelize } from '../models/index.js';
+import { runMigrations } from '../migrations/migrator.js';
 
 export const initializeSystem = async () => {
   try {
-    // Synchronize schema changes (create licenses table and role column on users)
-    await sequelize.sync({ alter: true });
-    console.log('Database models synchronized with alter: true.');
+    // Execute safe, versioned database migrations
+    await runMigrations();
 
     // 1. Seed Super Admin account if it does not exist
     const adminEmail = process.env.ADMIN_EMAIL || 'admin@techbruce.com';

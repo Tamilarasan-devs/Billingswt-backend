@@ -21,6 +21,15 @@ class ProductController {
     }
   }
 
+  async getProductByBarcode(req, res, next) {
+    try {
+      const product = await productService.getProductByBarcode(req.user.id, req.params.barcode);
+      return successResponse(res, 200, 'Product retrieved successfully', { product });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async createProduct(req, res, next) {
     try {
       const product = await productService.createProduct(req.user.id, req.body);

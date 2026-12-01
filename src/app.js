@@ -10,6 +10,11 @@ import productRoutes from './routes/productRoutes.js';
 import billingRoutes from './routes/billingRoutes.js';
 import businessRoutes from './routes/businessRoutes.js';
 import licenseRoutes from './routes/licenseRoutes.js';
+import customerRoutes from './routes/customerRoutes.js';
+import purchaseRoutes from './routes/purchaseRoutes.js';
+import stockRoutes from './routes/stockRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
+import supplierRoutes from './routes/supplierRoutes.js';
 
 const app = express();
 
@@ -33,6 +38,11 @@ app.use('/api/products', productRoutes);
 app.use('/api/billing', billingRoutes);
 app.use('/api/business', businessRoutes);
 app.use('/api/licenses', licenseRoutes);
+app.use('/api/customers', customerRoutes);
+app.use('/api/suppliers', supplierRoutes);
+app.use('/api/purchases', purchaseRoutes);
+app.use('/api/stock', stockRoutes);
+app.use('/api/reports', reportRoutes);
 
 // Health check route
 app.get('/api/health', (req, res) => {

@@ -32,8 +32,13 @@ const User = sequelize.define('User', {
     allowNull: false,
     defaultValue: 'USER',
     validate: {
-      isIn: [['USER', 'SUPER_ADMIN']]
+      isIn: [['USER', 'STAFF', 'CASHIER', 'SUPER_ADMIN']]
     }
+  },
+  permissions: {
+    type: DataTypes.JSONB,
+    allowNull: true,
+    defaultValue: null,
   }
 }, {
   timestamps: true,
