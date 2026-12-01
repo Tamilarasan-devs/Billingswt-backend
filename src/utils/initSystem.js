@@ -8,7 +8,7 @@ export const initializeSystem = async () => {
     await runMigrations();
 
     // 1. Seed Super Admin account if it does not exist
-    const adminEmail = process.env.ADMIN_EMAIL || 'admin@techbruce.com';
+    const adminEmail = process.env.ADMIN_EMAIL || 'admin@fruitioninnovix.com';
     const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@123';
     
     let superAdmin = await User.findOne({ where: { email: adminEmail } });
