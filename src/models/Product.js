@@ -110,6 +110,16 @@ const Product = sequelize.define('Product', {
   maximumStockLevel: {
     type: DataTypes.DECIMAL(10, 2),
     allowNull: true,
+  },
+  batchNumber: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+    defaultValue: null,
+  },
+  expiryDate: {
+    type: DataTypes.DATEONLY,
+    allowNull: true,
+    defaultValue: null,
   }
 }, {
   timestamps: true,

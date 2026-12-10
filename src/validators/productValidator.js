@@ -1,10 +1,36 @@
 import { z } from 'zod';
 
+const isValidCalendarDate = (val) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+  const [year, month, day] = val.split('-').map(Number);
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+};
+
+const normalizeOptionalString = (val) => {
+  if (val === undefined || val === null) return null;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    return trimmed === '' ? null : trimmed;
+  }
+  return val;
+};
+
 export const productSchema = z.object({
   productName: z.string().min(2, 'Product Name is required'),
   productCode: z.string().min(1, 'Product Code is required'),
   sku: z.string().optional().nullable(),
   barcode: z.string().optional().nullable(),
+  batchNumber: z.string().max(100, 'Batch Number cannot exceed 100 characters').nullable().optional(),
+  expiryDate: z
+    .string()
+    .refine(isValidCalendarDate, 'Expiry Date must be a valid YYYY-MM-DD date')
+    .nullable()
+    .optional(),
   category: z.string().optional().nullable(),
   subCategory: z.string().optional().nullable(),
   color: z.string().optional().nullable(),
@@ -41,6 +67,9 @@ export const validateProduct = (req, res, next) => {
     }
     if (data.gstRate !== undefined && data.gstRate !== '') data.gstRate = Number(data.gstRate);
     if (data.taxInclusive !== undefined) data.taxInclusive = Boolean(data.taxInclusive);
+
+    data.batchNumber = normalizeOptionalString(data.batchNumber);
+    data.expiryDate = normalizeOptionalString(data.expiryDate);
 
     productSchema.parse(data);
     req.body = data;

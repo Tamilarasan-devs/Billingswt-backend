@@ -1,6 +1,12 @@
 import { Product } from '../models/index.js';
 import { Op } from 'sequelize';
 
+const normalizeNullableText = (val) => {
+  if (val === undefined || val === null) return null;
+  const trimmed = String(val).trim();
+  return trimmed === '' ? null : trimmed;
+};
+
 class ProductService {
   async getAllProducts(userId, page = 1, limit = 10, search = '', category = '', lowStockOnly = false) {
     const offset = (page - 1) * limit;
@@ -14,7 +20,8 @@ class ProductService {
           { productName: { [Op.iLike]: q } },
           { productCode: { [Op.iLike]: q } },
           { sku: { [Op.iLike]: q } },
-          { barcode: { [Op.iLike]: q } }
+          { barcode: { [Op.iLike]: q } },
+          { batchNumber: { [Op.iLike]: q } }
         ]
       });
     }
@@ -115,10 +122,14 @@ class ProductService {
     const averageCost = data.averageCost !== undefined ? parseFloat(data.averageCost) : purchasePrice;
     const minimumStockLevel = data.minimumStockLevel !== undefined ? parseFloat(data.minimumStockLevel) : 5.00;
     const reorderQuantity = data.reorderQuantity !== undefined ? parseFloat(data.reorderQuantity) : 10.00;
+    const batchNumber = normalizeNullableText(data.batchNumber);
+    const expiryDate = normalizeNullableText(data.expiryDate);
 
     return await Product.create({
       ...data,
       sku,
+      batchNumber,
+      expiryDate,
       purchasePrice,
       sellingPrice,
       averageCost,
@@ -158,7 +169,15 @@ class ProductService {
       }
     }
 
-    return await product.update(data);
+    const updatePayload = { ...data };
+    if (Object.prototype.hasOwnProperty.call(updatePayload, 'batchNumber')) {
+      updatePayload.batchNumber = normalizeNullableText(updatePayload.batchNumber);
+    }
+    if (Object.prototype.hasOwnProperty.call(updatePayload, 'expiryDate')) {
+      updatePayload.expiryDate = normalizeNullableText(updatePayload.expiryDate);
+    }
+
+    return await product.update(updatePayload);
   }
 
   async deleteProduct(userId, id) {
