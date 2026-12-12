@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import { productionOrigins } from './config/production.js';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import errorHandler from './middlewares/errorHandler.js';
@@ -20,7 +21,7 @@ const app = express();
 
 // Security Middlewares
 app.use(helmet());
-app.use(cors());
+app.use(cors({ origin: productionOrigins() }));
 
 // Body Parser
 app.use(express.json());

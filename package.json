@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "test:isolated": "node --test test/generalBilling.test.js test/production.test.js",
     "test": "node --test test/**/*.test.js"
   },
   "keywords": [],

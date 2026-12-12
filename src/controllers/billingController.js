@@ -17,7 +17,7 @@ class BillingController {
       const invoice = await billingService.createInvoice(req.user.id, req.body, req.user.id);
       return successResponse(res, 201, 'Invoice created successfully', { invoice });
     } catch (error) {
-      if (error.message.includes('Insufficient stock') || error.message.includes('not found')) {
+      if (!error.statusCode && (error.message.includes('Insufficient stock') || error.message.includes('not found'))) {
         error.statusCode = 400;
       }
       next(error);

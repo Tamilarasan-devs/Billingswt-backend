@@ -80,7 +80,8 @@ class BillingService {
       }
 
       // 3. Process each item: validate product, check stock, and snapshot current cost
-      let totalQuantity = 0;
+      const unitsByProduct = new Map();
+      const quantities = new Map();
       const stockUpdates = [];
       const itemsForGst = [];
       const productCostMap = {};
@@ -93,10 +94,10 @@ class BillingService {
         });
 
         if (!product) {
-          throw new Error(`Product with ID ${item.productId} not found`);
+          throw Object.assign(new Error(`Product with ID ${item.productId} not found`), { statusCode: 404 });
         }
         if (Number(product.stockQuantity) < item.quantity && product.itemType !== 'Service') {
-          throw new Error(`Insufficient stock for product: ${product.productName}. Available: ${product.stockQuantity}`);
+          throw Object.assign(new Error(`Insufficient stock for product: ${product.productName}. Available: ${product.stockQuantity}`), { statusCode: 409 });
         }
 
         const unitPrice = item.unitPrice !== undefined ? parseFloat(item.unitPrice) : parseFloat(product.sellingPrice);
@@ -106,7 +107,12 @@ class BillingService {
         const unitCost = parseFloat(product.averageCost || product.purchasePrice || 0);
         productCostMap[product.id] = unitCost;
 
-        totalQuantity += item.quantity;
+        const unit = product.unit || 'Pcs';
+        if (item.unit && item.unit !== unit) {
+          throw Object.assign(new Error(`Unit changed for ${product.productName}. Review the sale before retrying.`), { statusCode: 409 });
+        }
+        unitsByProduct.set(product.id, unit);
+        quantities.set(unit, (quantities.get(unit) || 0) + Math.round(item.quantity * 100));
 
         itemsForGst.push({
           productId: product.id,
@@ -241,7 +247,7 @@ class BillingService {
         createdById: createdById || userId,
         discount: Number(discount),
         notes,
-        totalQuantity: Number(totalQuantity.toFixed(2)),
+        totalQuantity: quantities.size === 1 ? quantities.values().next().value / 100 : null,
         grandTotal: taxCalc.grandTotal,
         isGstInvoice: shouldApplyGst,
         placeOfSupply: taxCalc.placeOfSupply,
@@ -262,6 +268,7 @@ class BillingService {
         return {
           invoiceId: invoice.id,
           productId: it.productId,
+          unit: unitsByProduct.get(it.productId),
           quantity: it.quantity,
           unitPrice: it.unitPrice,
           subTotal: it.subTotal,

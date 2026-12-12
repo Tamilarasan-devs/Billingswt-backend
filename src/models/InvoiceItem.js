@@ -15,6 +15,7 @@ const InvoiceItem = sequelize.define('InvoiceItem', {
     type: DataTypes.UUID,
     allowNull: false,
   },
+  unit: { type: DataTypes.STRING, allowNull: true },
   quantity: {
     type: DataTypes.DECIMAL(10, 2),
     allowNull: false,

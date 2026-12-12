@@ -47,7 +47,7 @@ const Invoice = sequelize.define('Invoice', {
   },
   totalQuantity: {
     type: DataTypes.DECIMAL(10, 2),
-    allowNull: false,
+    allowNull: true, // Mixed-unit invoices have no scalar quantity.
   },
   grandTotal: {
     type: DataTypes.DECIMAL(12, 2),

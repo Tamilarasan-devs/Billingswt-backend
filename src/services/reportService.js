@@ -25,8 +25,7 @@ class ReportService {
         COALESCE(SUM("grandTotal"), 0) AS "totalSales",
         COALESCE(SUM("grandTotal" + COALESCE("discount", 0)), 0) AS "totalSubtotal",
         COALESCE(SUM("discount"), 0) AS "totalDiscount",
-        COALESCE(AVG("grandTotal"), 0) AS "averageInvoiceValue",
-        COALESCE(SUM("totalQuantity"), 0) AS "totalItemsSold"
+        COALESCE(AVG("grandTotal"), 0) AS "averageInvoiceValue"
       FROM invoices
       WHERE "userId" = :userId
         AND "status" = 'ACTIVE'
@@ -59,7 +58,7 @@ class ReportService {
         p.id AS "productId",
         p."productName",
         p."productCode",
-        p."unit",
+        COALESCE(ii.unit, NULLIF(p.unit, ''), 'Pcs') AS unit,
         COALESCE(SUM(ii.quantity), 0) AS "totalQuantitySold",
         COALESCE(SUM(ii."subTotal"), 0) AS "totalRevenue"
       FROM invoice_items ii
@@ -68,7 +67,7 @@ class ReportService {
       WHERE inv."userId" = :userId
         AND inv."status" = 'ACTIVE'
         AND inv."invoiceDate" BETWEEN :start AND :end
-      GROUP BY p.id, p."productName", p."productCode", p."unit"
+      GROUP BY p.id, p."productName", p."productCode", COALESCE(ii.unit, NULLIF(p.unit, ''), 'Pcs')
       ORDER BY "totalRevenue" DESC
       LIMIT 15;
     `, {
@@ -94,11 +93,21 @@ class ReportService {
         {
           model: InvoiceItem,
           as: 'items',
-          attributes: ['id', 'quantity', 'unitPrice', 'subTotal', 'hsnCode', 'gstRate'],
+          attributes: ['id', 'quantity', 'unit', 'unitPrice', 'subTotal', 'hsnCode', 'gstRate'],
           include: [{ model: Product, as: 'product', attributes: ['id', 'productName', 'productCode', 'unit'] }]
         }
       ]
     });
+
+    const totals = new Map();
+    for (const invoice of invoices) {
+      if (invoice.status !== 'ACTIVE') continue;
+      for (const item of invoice.items) {
+        const unit = item.unit || item.product?.unit || 'Pcs';
+        totals.set(unit, (totals.get(unit) || 0) + Math.round(Number(item.quantity) * 100));
+      }
+    }
+    const quantitiesByUnit = Array.from(totals, ([unit, value]) => ({ unit, quantity: value / 100 }));
 
     return {
       period: {
@@ -111,7 +120,8 @@ class ReportService {
         totalSubtotal: parseFloat(summary.totalSubtotal || 0),
         totalDiscount: parseFloat(summary.totalDiscount || 0),
         averageInvoiceValue: parseFloat(summary.averageInvoiceValue || 0),
-        totalItemsSold: parseFloat(summary.totalItemsSold || 0)
+        quantitiesByUnit,
+        totalItemsSold: quantitiesByUnit.length > 1 ? null : quantitiesByUnit[0]?.quantity ?? 0
       },
       paymentBreakdown: paymentBreakdown.map(p => ({
         paymentMode: p.paymentMode || 'Cash',
@@ -281,7 +291,7 @@ class ReportService {
       SELECT 
         COALESCE(NULLIF(ii."hsnCode", ''), p."hsnCode", 'N/A') AS "hsnCode",
         p."productName",
-        p."unit",
+        COALESCE(ii.unit, NULLIF(p.unit, ''), 'Pcs') AS unit,
         ii."gstRate",
         COALESCE(SUM(ii.quantity), 0) AS "totalQuantity",
         COALESCE(SUM(ii."taxableAmount"), 0) AS "taxableAmount",
@@ -297,7 +307,7 @@ class ReportService {
         AND inv."isGstInvoice" = TRUE
         AND inv."status" = 'ACTIVE'
         AND inv."invoiceDate" BETWEEN :start AND :end
-      GROUP BY COALESCE(NULLIF(ii."hsnCode", ''), p."hsnCode", 'N/A'), p."productName", p."unit", ii."gstRate"
+      GROUP BY COALESCE(NULLIF(ii."hsnCode", ''), p."hsnCode", 'N/A'), p."productName", COALESCE(ii.unit, NULLIF(p.unit, ''), 'Pcs'), ii."gstRate"
       ORDER BY "totalValue" DESC;
     `, {
       replacements: { userId, start, end },
@@ -589,8 +599,9 @@ class ReportService {
     const offset = (Number(page) - 1) * Number(limit);
 
     const [countResult] = await sequelize.query(`
-      SELECT COUNT(DISTINCT ii."productId") AS total
+      SELECT COUNT(DISTINCT (ii."productId", COALESCE(ii.unit, NULLIF(p.unit, ''), 'Pcs'))) AS total
       FROM invoice_items ii
+      JOIN products p ON ii."productId" = p.id
       JOIN invoices inv ON ii."invoiceId" = inv.id
       WHERE inv."userId" = :userId
         AND inv.status = 'ACTIVE'
@@ -606,7 +617,7 @@ class ReportService {
         p."productCode",
         COALESCE(p.sku, p."productCode") AS sku,
         COALESCE(p.category, 'Uncategorized') AS category,
-        p.unit,
+        COALESCE(ii.unit, NULLIF(p.unit, ''), 'Pcs') AS unit,
         COALESCE(SUM(ii.quantity), 0) AS "totalQuantitySold",
         COALESCE(SUM(ii."subTotal"), 0) AS "totalRevenue",
         COALESCE(SUM(ii."totalCost"), 0) AS "totalCogs",
@@ -622,7 +633,7 @@ class ReportService {
       WHERE inv."userId" = :userId
         AND inv.status = 'ACTIVE'
         AND inv."invoiceDate" BETWEEN :start AND :end
-      GROUP BY p.id, p."productName", p."productCode", p.sku, p.category, p.unit
+      GROUP BY p.id, p."productName", p."productCode", p.sku, p.category, COALESCE(ii.unit, NULLIF(p.unit, ''), 'Pcs')
       ORDER BY "grossProfit" DESC
       LIMIT :limit OFFSET :offset;
     `, { replacements: { userId, start, end, limit: Number(limit), offset: Number(offset) }, type: sequelize.QueryTypes.SELECT });

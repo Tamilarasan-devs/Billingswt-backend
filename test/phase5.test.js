@@ -49,7 +49,7 @@ describe('Phase 5 - Supplier Management, Customer Khata & Payment Collection Sui
 
     await BusinessProfile.upsert({
       userId: tenant1.id,
-      businessName: 'Phase 5 Fabrics & Khata Store',
+      businessName: 'Phase 5 Grocery Store',
       phone: '9700011111',
       state: 'Karnataka',
       stateCode: '29',
@@ -95,7 +95,7 @@ describe('Phase 5 - Supplier Management, Customer Khata & Payment Collection Sui
   test('1. Supplier CRUD, Duplicate Guard, Tenant Isolation & Safe Deactivation', async () => {
     supplier1 = await supplierService.createSupplier(tenant1.id, {
       supplierName: 'Ramesh Mills',
-      businessName: 'Ramesh Textiles Co',
+      businessName: 'Ramesh Foods Co',
       mobileNumber: '9988001122',
       gstin: '29ABCDE1234F1Z5',
       state: 'Karnataka',

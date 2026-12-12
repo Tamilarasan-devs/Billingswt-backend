@@ -147,6 +147,7 @@ class DashboardService {
         p.id,
         p."productName",
         p."productCode",
+        COALESCE(ii.unit, NULLIF(p.unit, ''), 'Pcs') AS unit,
         COALESCE(SUM(ii.quantity), 0) AS "totalQuantitySold",
         COALESCE(SUM(ii."subTotal"), 0) AS "totalRevenue"
       FROM invoice_items ii
@@ -154,7 +155,7 @@ class DashboardService {
       JOIN products p ON ii."productId" = p.id
       WHERE inv."userId" = :userId
         AND inv.status != 'CANCELLED'
-      GROUP BY p.id, p."productName", p."productCode"
+      GROUP BY p.id, p."productName", p."productCode", COALESCE(ii.unit, NULLIF(p.unit, ''), 'Pcs')
       ORDER BY "totalQuantitySold" DESC
       LIMIT 5;
     `, {
@@ -271,6 +272,7 @@ class DashboardService {
         id: tp.id,
         productName: tp.productName,
         productCode: tp.productCode,
+        unit: tp.unit,
         totalQuantitySold: parseFloat(tp.totalQuantitySold),
         totalRevenue: parseFloat(tp.totalRevenue)
       }))

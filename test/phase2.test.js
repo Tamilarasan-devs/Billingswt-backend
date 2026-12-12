@@ -44,8 +44,8 @@ describe('Phase 2 - Basic Plan Features Verification', async () => {
     // Create test products for tenant1
     product1 = await Product.create({
       userId: tenant1.id,
-      productName: 'Organic Linen Fabric',
-      productCode: 'LINEN-001',
+      productName: 'Insulated Copper Cable',
+      productCode: 'CABLE-001',
       unit: 'Meters',
       purchasePrice: 200.00,
       sellingPrice: 450.00,
@@ -54,8 +54,8 @@ describe('Phase 2 - Basic Plan Features Verification', async () => {
 
     product2 = await Product.create({
       userId: tenant1.id,
-      productName: 'Cotton Thread Spool',
-      productCode: 'THREAD-002',
+      productName: 'LED Bulb',
+      productCode: 'LED-002',
       unit: 'Pcs',
       purchasePrice: 15.00,
       sellingPrice: 35.00,
@@ -126,9 +126,9 @@ describe('Phase 2 - Basic Plan Features Verification', async () => {
   test('2. Inward Purchase Entry: Atomic sequence, Stock Auto-Increment & Movement Logging', async () => {
     const initialStock = parseFloat(product1.stockQuantity); // 20.00
 
-    // Record purchase of 15.5 meters of Organic Linen Fabric
+    // Record purchase of 15.5 meters of Insulated Copper Cable
     createdPurchase = await purchaseService.createPurchase(tenant1.id, {
-      supplierName: 'Raymond Textiles Wholesale',
+      supplierName: 'Metro Electrical Wholesale',
       purchaseDate: new Date(),
       paymentStatus: 'PAID',
       paymentMethod: 'Bank Transfer',
@@ -144,7 +144,7 @@ describe('Phase 2 - Basic Plan Features Verification', async () => {
 
     assert.ok(createdPurchase.id, 'Purchase ID generated');
     assert.ok(createdPurchase.purchaseNumber.startsWith('PUR-'), 'Purchase number format PUR-YYMMDD-XXXX');
-    assert.equal(createdPurchase.supplierName, 'Raymond Textiles Wholesale');
+    assert.equal(createdPurchase.supplierName, 'Metro Electrical Wholesale');
     assert.equal(parseFloat(createdPurchase.totalAmount), 15.50 * 210.00);
 
     // Verify product stock incremented in DB
@@ -308,7 +308,7 @@ describe('Phase 2 - Basic Plan Features Verification', async () => {
     assert.equal(report.paymentBreakdown.length, 1);
     assert.equal(report.paymentBreakdown[0].paymentMode, 'UPI');
     assert.equal(report.topProducts.length, 1);
-    assert.equal(report.topProducts[0].productName, 'Organic Linen Fabric');
+    assert.equal(report.topProducts[0].productName, 'Insulated Copper Cable');
     assert.equal(report.invoices.length, 1);
 
     // Query Dashboard Stats

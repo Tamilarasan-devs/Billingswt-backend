@@ -35,7 +35,7 @@ export const productSchema = z.object({
   subCategory: z.string().optional().nullable(),
   color: z.string().optional().nullable(),
   size: z.string().optional().nullable(),
-  fabricType: z.string().optional().nullable(),
+  materialType: z.string().optional().nullable(),
   purchasePrice: z.number().min(0, 'Purchase Price cannot be negative').optional(),
   averageCost: z.number().min(0, 'Average Cost cannot be negative').optional(),
   sellingPrice: z.number().min(0, 'Selling Price cannot be negative'),
@@ -53,7 +53,10 @@ export const productSchema = z.object({
 
 export const validateProduct = (req, res, next) => {
   try {
-    const data = { ...req.body };
+    const { fabricType, ...data } = req.body;
+    if (data.materialType === undefined && fabricType !== undefined) {
+      data.materialType = fabricType;
+    }
     if (data.purchasePrice !== undefined && data.purchasePrice !== '') data.purchasePrice = Number(data.purchasePrice);
     if (data.averageCost !== undefined && data.averageCost !== '') data.averageCost = Number(data.averageCost);
     if (data.sellingPrice !== undefined && data.sellingPrice !== '') data.sellingPrice = Number(data.sellingPrice);

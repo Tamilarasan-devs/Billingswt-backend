@@ -43,7 +43,14 @@ const Product = sequelize.define('Product', {
     type: DataTypes.STRING,
     allowNull: true,
   },
+  // Keep the existing column and response key for older clients.
   fabricType: {
+    type: DataTypes.VIRTUAL,
+    get() { return this.getDataValue('materialType'); },
+    set(value) { this.setDataValue('materialType', value); },
+  },
+  materialType: {
+    field: 'fabricType',
     type: DataTypes.STRING,
     allowNull: true,
   },

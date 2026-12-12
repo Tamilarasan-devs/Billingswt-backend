@@ -16,6 +16,7 @@ export const billingSchema = z.object({
   items: z.array(
     z.object({
       productId: z.string().uuid('Invalid Product ID'),
+      unit: z.string().optional(),
       quantity: z.number().min(0.01, 'Quantity must be greater than 0'),
       unitPrice: z.number().min(0).optional(),
       discount: z.number().min(0).optional().default(0),

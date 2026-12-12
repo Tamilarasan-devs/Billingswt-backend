@@ -1,56 +1,33 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'node:fs';
 import { sequelize } from '../config/database.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const directory = new URL('./', import.meta.url);
 
 export const runMigrations = async () => {
-  console.log('Checking database migrations...');
-  
-  // Create schema_migrations table if not exists
-  await sequelize.query(`
-    CREATE TABLE IF NOT EXISTS schema_migrations (
-      version VARCHAR(255) PRIMARY KEY,
-      applied_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-    );
-  `);
+  const files = fs.readdirSync(directory).filter(file => /^\d+_.*\.js$/.test(file)).sort();
 
-  // Get applied migrations
-  const [appliedRows] = await sequelize.query('SELECT version FROM schema_migrations');
-  const appliedVersions = new Set(appliedRows.map(r => r.version));
+  // Serialize startup across replicas. PostgreSQL releases the lock on rollback too.
+  await sequelize.transaction(async transaction => {
+    await sequelize.query('SELECT pg_advisory_xact_lock(78453109)', { transaction });
+    await sequelize.query(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        version VARCHAR(255) PRIMARY KEY,
+        applied_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+      )
+    `, { transaction });
+    const [rows] = await sequelize.query('SELECT version FROM schema_migrations', { transaction });
+    const applied = new Set(rows.map(row => row.version));
 
-  // Find all migration files in this directory
-  const files = fs.readdirSync(__dirname)
-    .filter(f => f.endsWith('.js') && f !== 'migrator.js')
-    .sort();
-
-  for (const file of files) {
-    const version = path.basename(file, '.js');
-    if (!appliedVersions.has(version)) {
-      console.log(`Applying migration: ${file}...`);
-      const migrationPath = path.join(__dirname, file);
-      const migration = await import(`file://${migrationPath}`);
-      
-      const transaction = await sequelize.transaction();
-      try {
-        if (typeof migration.up === 'function') {
-          await migration.up(sequelize, transaction);
-        }
-        await sequelize.query(
-          'INSERT INTO schema_migrations (version, applied_at) VALUES (:version, NOW())',
-          { replacements: { version }, transaction }
-        );
-        await transaction.commit();
-        console.log(`Migration ${file} applied successfully.`);
-      } catch (err) {
-        await transaction.rollback();
-        console.error(`Failed to apply migration ${file}:`, err);
-        throw err;
-      }
+    for (const file of files) {
+      const version = file.slice(0, -3);
+      if (applied.has(version)) continue;
+      console.log(`Applying migration: ${file}`);
+      const migration = await import(new URL(file, directory).href);
+      await migration.up(sequelize, transaction);
+      await sequelize.query('INSERT INTO schema_migrations (version) VALUES (:version)', {
+        replacements: { version }, transaction,
+      });
     }
-  }
-
+  });
   console.log('All database migrations are up to date.');
 };
